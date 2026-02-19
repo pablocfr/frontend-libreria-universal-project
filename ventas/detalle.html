@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LIbreria — Detalle de Venta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../css/global.css">
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] }, colors: { primary: { 50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 800: '#3730a3', 900: '#312e81' }, accent: { 400: '#f472b6', 500: '#ec4899', 600: '#db2777' } } } } }
+    </script>
+</head>
+
+<body class="font-sans bg-gray-50 text-gray-800 dark:bg-gray-950 dark:text-gray-100 transition-colors duration-300">
+    <div class="flex h-screen overflow-hidden">
+        <aside id="sidebar"
+            class="w-64 flex-shrink-0 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col transition-colors duration-300">
+        </aside>
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <header
+                class="h-16 flex items-center justify-between px-6 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 transition-colors duration-300">
+                <div class="flex items-center gap-3">
+                    <a href="index.html"
+                        class="text-primary-500 hover:text-primary-600 transition-colors font-medium text-sm">← Volver a
+                        Ventas</a>
+                    <span class="text-gray-300 dark:text-gray-600">|</span>
+                    <h2 class="text-lg font-semibold">📄 Detalle de Venta</h2>
+                </div>
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleTema()"
+                        class="p-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                        title="Cambiar tema"><span id="iconoTema" class="text-xl">🌙</span></button>
+                    <div class="flex items-center gap-2">
+                        <div
+                            class="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center text-white text-sm font-bold">
+                            A</div><span class="text-sm font-medium hidden sm:block">Admin</span>
+                    </div>
+                </div>
+            </header>
+            <div class="flex-1 overflow-y-auto p-6 space-y-6 fade-in">
+                <!-- Datos generales de la venta -->
+                <div class="detail-card">
+                    <h3 class="text-sm font-semibold mb-4">📋 Datos Generales</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="datosVenta"></div>
+                </div>
+                <!-- Tabla de productos vendidos -->
+                <div
+                    class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-x-auto">
+                    <div class="p-5 border-b border-gray-200 dark:border-gray-800">
+                        <h3 class="text-sm font-semibold">🛒 Productos Vendidos</h3>
+                    </div>
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 dark:bg-gray-800/50">
+                            <tr>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">ID</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Producto
+                                </th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Cantidad
+                                </th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Precio
+                                    Unitario</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Subtotal
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-800" id="tablaDetalleVenta"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="../js/global.js"></script>
+    <script src="../js/data.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('sidebar').innerHTML = generarSidebar('../');
+            marcarSeccionActiva('ventas');
+
+            // Obtener ID de la venta desde URL
+            const params = new URLSearchParams(window.location.search);
+            const ventaId = params.get('id');
+            if (!ventaId) { document.getElementById('datosVenta').innerHTML = '<p class="text-gray-400 col-span-4">No se especificó una venta.</p>'; return; }
+
+            const venta = buscarVentaPorId(ventaId);
+            if (!venta) { document.getElementById('datosVenta').innerHTML = '<p class="text-gray-400 col-span-4">Venta no encontrada.</p>'; return; }
+
+            // Renderizar datos generales
+            const badgeMap = { completada: 'badge-completada', pendiente: 'badge-pendiente', cancelada: 'badge-cancelada' };
+            document.getElementById('datosVenta').innerHTML = `
+        <div><p class="detail-label">Código</p><p class="detail-value">${venta.codigo}</p></div>
+        <div><p class="detail-label">Cliente</p><p class="detail-value">${nombreClientePorId(venta.clienteId)}</p></div>
+        <div><p class="detail-label">Fecha</p><p class="detail-value">${venta.fecha}</p></div>
+        <div><p class="detail-label">Total</p><p class="detail-value text-xl font-bold text-primary-500">${formatoMoneda(venta.total)}</p></div>
+        <div><p class="detail-label">Estado</p><p class="detail-value"><span class="badge ${badgeMap[venta.estado]}">${venta.estado.charAt(0).toUpperCase() + venta.estado.slice(1)}</span></p></div>
+        <div><p class="detail-label">Activo</p><p class="detail-value"><span class="badge ${venta.activo ? 'badge-activo' : 'badge-inactivo'}">${venta.activo ? 'Sí' : 'No'}</span></p></div>
+      `;
+
+            // Renderizar tabla de detalle
+            const tbody = document.getElementById('tablaDetalleVenta');
+            if (!venta.detalle || venta.detalle.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">Sin productos en esta venta</td></tr>';
+                return;
+            }
+            tbody.innerHTML = venta.detalle.map(d => `<tr>
+        <td class="px-4 py-3 font-mono text-xs text-gray-400">${truncar(d.id, 12)}</td>
+        <td class="px-4 py-3 font-medium">${nombreProductoPorId(d.productoId)}</td>
+        <td class="px-4 py-3">${d.cantidad}</td>
+        <td class="px-4 py-3">${formatoMoneda(d.precioUnitario)}</td>
+        <td class="px-4 py-3 font-bold">${formatoMoneda(d.subtotal)}</td>
+      </tr>`).join('');
+        });
+    </script>
+</body>
+
+</html>

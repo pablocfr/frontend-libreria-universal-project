@@ -1,0 +1,4 @@
+/* facturacion.css — Estilos específicos de la página de Facturación */
+#tablaFacturas tr {
+    cursor: default;
+}

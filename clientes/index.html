@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libreria — Clientes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="clientes.css">
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] }, colors: { primary: { 50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 800: '#3730a3', 900: '#312e81' }, accent: { 400: '#f472b6', 500: '#ec4899', 600: '#db2777' } } } } }
+    </script>
+</head>
+
+<body class="font-sans bg-gray-50 text-gray-800 dark:bg-gray-950 dark:text-gray-100 transition-colors duration-300">
+    <div class="flex h-screen overflow-hidden">
+        <aside id="sidebar"
+            class="w-64 flex-shrink-0 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col transition-colors duration-300">
+        </aside>
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <header
+                class="h-16 flex items-center justify-between px-6 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 transition-colors duration-300">
+                <h2 class="text-lg font-semibold">👥 Clientes</h2>
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleTema()"
+                        class="p-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                        title="Cambiar tema"><span id="iconoTema" class="text-xl">🌙</span></button>
+                    <div class="flex items-center gap-2">
+                        <div
+                            class="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center text-white text-sm font-bold">
+                            A</div><span class="text-sm font-medium hidden sm:block">Admin</span>
+                    </div>
+                </div>
+            </header>
+            <div class="flex-1 overflow-y-auto p-6 space-y-6 fade-in">
+                <!-- Formulario Crear/Editar Cliente -->
+                <div
+                    class="bg-white dark:bg-gray-900 rounded-xl p-5 border border-gray-200 dark:border-gray-800 shadow-sm">
+                    <h3 class="text-sm font-semibold mb-4" id="tituloFormCliente">➕ Crear Nuevo Cliente</h3>
+                    <form id="formCliente" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
+                        <input type="hidden" id="editClienteId" value="">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Nombre
+                                *</label>
+                            <input type="text" id="inputNombre" class="form-input" placeholder="Nombre" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Apellidos
+                                *</label>
+                            <input type="text" id="inputApellidos" class="form-input" placeholder="Apellidos" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Email
+                                *</label>
+                            <input type="email" id="inputEmail" class="form-input" placeholder="correo@ejemplo.com"
+                                required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Tipo Persona
+                                *</label>
+                            <select id="inputTipoPersona" class="form-select" required>
+                                <option value="Natural">Natural</option>
+                                <option value="Juridico">Jurídico</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Tipo
+                                Documento *</label>
+                            <select id="inputTipoDocumento" class="form-select" required>
+                                <option value="DNI">DNI</option>
+                                <option value="RUC">RUC</option>
+                                <option value="CE">CE</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end gap-2">
+                            <button type="submit" class="btn-primary w-full" id="btnSubmitCliente">Crear</button>
+                            <button type="button" class="btn-secondary hidden" id="btnCancelarEdicion"
+                                onclick="cancelarEdicionCliente()">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+                <!-- Buscador -->
+                <div
+                    class="bg-white dark:bg-gray-900 rounded-xl p-5 border border-gray-200 dark:border-gray-800 shadow-sm">
+                    <h3 class="text-sm font-semibold mb-3">🔍 Buscar Cliente</h3>
+                    <div class="flex gap-2 max-w-md">
+                        <input type="text" id="buscarNombre" class="form-input"
+                            placeholder="Buscar por nombre o apellido..." oninput="filtrarClientes()">
+                        <button onclick="limpiarBusqueda()" class="btn-secondary">Limpiar</button>
+                    </div>
+                </div>
+                <!-- Tabla -->
+                <div
+                    class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 dark:bg-gray-800/50">
+                            <tr>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">ID</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Nombre
+                                </th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Apellidos
+                                </th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Email
+                                </th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Tipo
+                                    Persona</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Tipo Doc.
+                                </th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Acciones
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-800" id="tablaClientes"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="../js/global.js"></script>
+    <script src="../js/data.js"></script>
+    <script src="clientes.js"></script>
+</body>
+
+</html>

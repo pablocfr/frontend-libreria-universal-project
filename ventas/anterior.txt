@@ -1,0 +1,243 @@
+/**
+ * ===================================================
+ * ventas.js — Lógica de la página de Ventas
+ * ===================================================
+ * Incluye: formulario con líneas dinámicas de detalle,
+ * selects de cliente/producto, cálculo automático de totales,
+ * CRUD, búsqueda combinada, y enlace a vista de detalle.
+ */
+
+// ==========================================
+// LÍNEAS DINÁMICAS DE DETALLE
+// ==========================================
+
+let contadorLineas = 0;
+
+/** Genera el HTML de los options de productos */
+function opcionesProductos() {
+  return obtenerProductos()
+    .filter(p => p.estado === 'activo')
+    .map(p => `<option value="${p.id}" data-precio="${p.precioActual}">${p.codigo} — ${p.nombre}</option>`)
+    .join('');
+}
+
+/** Agrega una nueva línea de detalle al formulario */
+function agregarLineaDetalle() {
+  contadorLineas++;
+  const id = 'linea-' + contadorLineas;
+  const div = document.createElement('div');
+  div.id = id;
+  div.className = 'grid grid-cols-1 md:grid-cols-5 gap-2 items-end';
+  div.innerHTML = `
+    <div>
+      <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Producto *</label>
+      <select class="form-select linea-producto" onchange="actualizarPrecioLinea('${id}')" required>
+        <option value="">— Seleccionar —</option>
+        ${opcionesProductos()}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Cantidad *</label>
+      <input type="number" class="form-input linea-cantidad" value="1" min="1" oninput="calcularSubtotalLinea('${id}')" required>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Precio Unit.</label>
+      <input type="number" class="form-input linea-precio" step="0.01" min="0.01" oninput="calcularSubtotalLinea('${id}')" required>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Subtotal</label>
+      <input type="text" class="form-input linea-subtotal bg-gray-50 dark:bg-gray-800 font-bold" readonly value="S/ 0.00">
+    </div>
+    <div>
+      <button type="button" onclick="eliminarLineaDetalle('${id}')" class="btn-danger w-full">✕ Quitar</button>
+    </div>
+  `;
+  document.getElementById('lineasDetalle').appendChild(div);
+}
+
+/** Al seleccionar un producto, llena el precio unitario automáticamente */
+function actualizarPrecioLinea(lineaId) {
+  const fila = document.getElementById(lineaId);
+  const selectProd = fila.querySelector('.linea-producto');
+  const opcion = selectProd.options[selectProd.selectedIndex];
+  const precio = opcion.dataset.precio || 0;
+  fila.querySelector('.linea-precio').value = precio;
+  calcularSubtotalLinea(lineaId);
+}
+
+/** Calcula el subtotal de una línea */
+function calcularSubtotalLinea(lineaId) {
+  const fila = document.getElementById(lineaId);
+  const cantidad = parseFloat(fila.querySelector('.linea-cantidad').value) || 0;
+  const precio = parseFloat(fila.querySelector('.linea-precio').value) || 0;
+  const subtotal = cantidad * precio;
+  fila.querySelector('.linea-subtotal').value = formatoMoneda(subtotal);
+  calcularTotalVenta();
+}
+
+/** Elimina una línea de detalle */
+function eliminarLineaDetalle(lineaId) {
+  document.getElementById(lineaId).remove();
+  calcularTotalVenta();
+}
+
+/** Calcula y muestra el total general de la venta */
+function calcularTotalVenta() {
+  const lineas = document.querySelectorAll('#lineasDetalle > div');
+  let total = 0;
+  lineas.forEach(fila => {
+    const cantidad = parseFloat(fila.querySelector('.linea-cantidad').value) || 0;
+    const precio = parseFloat(fila.querySelector('.linea-precio').value) || 0;
+    total += cantidad * precio;
+  });
+  document.getElementById('totalVenta').value = formatoMoneda(total);
+}
+
+// ==========================================
+// CARGAR OPCIONES DE CLIENTES
+// ==========================================
+
+function cargarSelectClientes() {
+  const select = document.getElementById('inputClienteVenta');
+  // Mantener la primera opción vacía
+  select.innerHTML = '<option value="">— Seleccionar cliente —</option>' +
+    obtenerClientes().map(c => `<option value="${c.id}">${c.nombre} ${c.apellidos}</option>`).join('');
+}
+
+// ==========================================
+// RENDERIZADO DE TABLA
+// ==========================================
+
+
+function renderizarVentas(lista) {
+  const tbody = document.getElementById('tablaVentas');
+  if (!lista || lista.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-400">No se encontraron ventas</td></tr>';
+    return;
+  }
+  const badgeMap = { completada: 'badge-completada', pendiente: 'badge-pendiente', cancelada: 'badge-cancelada' };
+  const labelMap = { completada: 'Completada', pendiente: 'Pendiente', cancelada: 'Cancelada' };
+  tbody.innerHTML = lista.map(v => `<tr>
+    <td class="px-4 py-3 font-mono text-xs text-gray-400">${truncar(v.id, 12)}</td>
+    <td class="px-4 py-3 font-mono text-xs">${v.codigo}</td>
+    <td class="px-4 py-3 font-medium">${nombreClientePorId(v.clienteId)}</td>
+    <td class="px-4 py-3 font-bold">${formatoMoneda(v.total)}</td>
+    <td class="px-4 py-3">${v.fecha}</td>
+    <td class="px-4 py-3"><span class="badge ${v.activo ? 'badge-activo' : 'badge-inactivo'}">${v.activo ? 'Sí' : 'No'}</span></td>
+    <td class="px-4 py-3"><span class="badge ${badgeMap[v.estado] || 'badge-pendiente'}">${labelMap[v.estado] || v.estado}</span></td>
+    <td class="px-4 py-3">
+      <div class="acciones-grupo">
+        <button class="btn-detail" onclick="verDetalleVenta('${v.id}')">👁️ Detalle</button>
+        <button class="btn-edit" onclick="editarVenta('${v.id}')">✏️ Editar</button>
+        <button class="btn-danger" onclick="eliminarVentaUI('${v.id}')">🗑️ Eliminar</button>
+      </div>
+    </td>
+  </tr>`).join('');
+}
+
+// ==========================================
+// BÚSQUEDA
+// ==========================================
+
+function filtrarVentas() {
+  const desde = document.getElementById('ventaFechaDesde').value;
+  const hasta = document.getElementById('ventaFechaHasta').value;
+  const cod = document.getElementById('buscarCodVenta').value.toLowerCase().trim();
+  let filtradas = [...obtenerVentas()];
+  if (desde) filtradas = filtradas.filter(v => v.fecha >= desde);
+  if (hasta) filtradas = filtradas.filter(v => v.fecha <= hasta);
+  if (cod) filtradas = filtradas.filter(v => v.codigo.toLowerCase().includes(cod));
+  renderizarVentas(filtradas);
+}
+
+function limpiarBusquedaVentas() {
+  document.getElementById('ventaFechaDesde').value = '';
+  document.getElementById('ventaFechaHasta').value = '';
+  document.getElementById('buscarCodVenta').value = '';
+  renderizarVentas(obtenerVentas());
+}
+
+// ==========================================
+// VER DETALLE — navega a detalle.html
+// ==========================================
+
+function verDetalleVenta(id) {
+  window.location.href = 'detalle.html?id=' + id;
+}
+
+// ==========================================
+// EDITAR VENTA (cambia estado)
+// ==========================================
+
+function editarVenta(id) {
+  const v = buscarVentaPorId(id);
+  if (!v) return;
+  const nuevoEstado = prompt('Cambiar estado de venta.\nOpciones: pendiente, completada, cancelada\nEstado actual: ' + v.estado, v.estado);
+  if (nuevoEstado && ['pendiente', 'completada', 'cancelada'].includes(nuevoEstado.toLowerCase())) {
+    actualizarVenta(id, { estado: nuevoEstado.toLowerCase() });
+    renderizarVentas(obtenerVentas());
+  }
+}
+
+// ==========================================
+// ELIMINAR
+// ==========================================
+
+function eliminarVentaUI(id) {
+  const v = buscarVentaPorId(id);
+  if (!v) return;
+  if (confirmarAccion(`¿Eliminar la venta "${v.codigo}"?\nEsta acción no se puede deshacer.`)) {
+    eliminarVenta(id);
+    renderizarVentas(obtenerVentas());
+  }
+}
+
+// ==========================================
+// FORMULARIO — SUBMIT
+// ==========================================
+
+document.getElementById('formVenta').addEventListener('submit', function (e) {
+  e.preventDefault();
+  const clienteId = document.getElementById('inputClienteVenta').value;
+  if (!clienteId) { alert('Debe seleccionar un cliente'); return; }
+
+  // Recoger líneas de detalle
+  const filasDetalle = document.querySelectorAll('#lineasDetalle > div');
+  if (filasDetalle.length === 0) { alert('Debe agregar al menos una línea de detalle'); return; }
+
+  const detalle = [];
+  let total = 0;
+  let valido = true;
+  filasDetalle.forEach(fila => {
+    const productoId = fila.querySelector('.linea-producto').value;
+    const cantidad = parseInt(fila.querySelector('.linea-cantidad').value) || 0;
+    const precioUnitario = parseFloat(fila.querySelector('.linea-precio').value) || 0;
+    if (!productoId || cantidad <= 0 || precioUnitario <= 0) { valido = false; return; }
+    const subtotal = cantidad * precioUnitario;
+    detalle.push({ id: generarId(), productoId, cantidad, precioUnitario, subtotal });
+    total += subtotal;
+  });
+
+  if (!valido) { alert('Complete todos los campos de las líneas de detalle'); return; }
+
+  agregarVenta({ clienteId, detalle, total });
+  // Limpiar formulario
+  document.getElementById('lineasDetalle').innerHTML = '';
+  document.getElementById('inputClienteVenta').value = '';
+  document.getElementById('totalVenta').value = 'S/ 0.00';
+  contadorLineas = 0;
+  renderizarVentas(obtenerVentas());
+});
+
+// ==========================================
+// INICIALIZACIÓN
+// ==========================================
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('sidebar').innerHTML = generarSidebar('../');
+  marcarSeccionActiva('ventas');
+  cargarSelectClientes();
+  renderizarVentas(obtenerVentas());
+  // Agregar una línea de detalle por defecto
+  agregarLineaDetalle();
+});

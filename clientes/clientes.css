@@ -1,0 +1,7 @@
+/* clientes.css — Estilos específicos de la página de Clientes */
+/* Los estilos principales vienen de global.css */
+
+/* Resaltar fila al hacer hover sobre la tabla de clientes */
+#tablaClientes tr {
+    cursor: default;
+}

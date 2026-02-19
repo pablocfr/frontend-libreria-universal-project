@@ -1,0 +1,4 @@
+/* reportes.css — Estilos específicos de la página de Reportes */
+#tablaResumen tr {
+    cursor: default;
+}

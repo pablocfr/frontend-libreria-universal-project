@@ -1,0 +1,4 @@
+/* ventas.css — Estilos específicos de la página de Ventas */
+#tablaVentas tr {
+    cursor: default;
+}

@@ -1,0 +1,4 @@
+/* productos.css — Estilos específicos de la página de Productos */
+#tablaProductos tr {
+    cursor: default;
+}
